@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Calculadora de Viagem</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 20px; }
+        .box { border: 1px solid #ccc; padding: 20px; border-radius: 10px; max-width: 300px; margin: auto; }
+        button { padding: 10px 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="box">
+    <h2>Monitor de Viagem</h2>
+    <p>Distância: <span id="km">0.00</span> km</p>
+    <p>Tempo: <span id="time">00:00:00</span></p>
+    <p>Gasto: R$ <span id="cost">0.00</span></p>
+    
+    <button onclick="toggleTracking()" id="btn">Iniciar</button>
+</div>
+
+<script>
+    let watchId = null;
+    let startTime = null;
+    let distance = 0;
+    let lastCoords = null;
+    const pricePerLiter = 6.00; // Defina o preço do combustível aqui
+    const consumption = 10;     // Defina o consumo médio (km/l)
+
+    function toggleTracking() {
+        if (watchId === null) {
+            // Iniciar
+            watchId = navigator.geolocation.watchPosition(updatePosition, null, {enableHighAccuracy: true});
+            startTime = Date.now();
+            document.getElementById('btn').innerText = "Parar";
+            setInterval(updateTime, 1000);
+        } else {
+            // Parar
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+            document.getElementById('btn').innerText = "Iniciar";
+        }
+    }
+
+    function updatePosition(pos) {
+        const coords = pos.coords;
+        if (lastCoords) {
+            distance += calculateDistance(lastCoords.latitude, lastCoords.longitude, coords.latitude, coords.longitude);
+            document.getElementById('km').innerText = distance.toFixed(2);
+            document.getElementById('cost').innerText = ((distance / consumption) * pricePerLiter).toFixed(2);
+        }
+        lastCoords = coords;
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371; // Raio da terra em km
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+
+    function updateTime() {
+        if (!watchId) return;
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const h = String(Math.floor(elapsed / 3600)).padStart(2, '0');
+        const m = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0');
+        const s = String(elapsed % 60).padStart(2, '0');
+        document.getElementById('time').innerText = `${h}:${m}:${s}`;
+    }
+</script>
+</body>
+</html>
